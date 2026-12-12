@@ -94,7 +94,12 @@ final class PanelOptions {
                     yield new Row(o, v) {
                         @Override
                         void refresh() {
-                            b.setText(o.labelFor(value(o)));
+                            if ("DesktopSize".equals(o.key())
+                                    && value(o).matches("[0-9]+x[0-9]+")) {
+                                b.setText(value(o).replace("x", " × "));
+                            } else {
+                                b.setText(o.labelFor(value(o)));
+                            }
                         }
 
                         @Override
@@ -283,7 +288,16 @@ final class PanelOptions {
                 menu.getMenu().findItem(i).setChecked(true);
             }
         }
+        if ("DesktopSize".equals(o.key())) {
+            menu.getMenu().add(Menu.NONE, choices.size(),
+                    choices.size(), "Custom resolution...");
+        }
         menu.setOnMenuItemClickListener(item -> {
+            if ("DesktopSize".equals(o.key())
+                    && item.getItemId() == choices.size()) {
+                customResolution(anchor, o);
+                return true;
+            }
             set(o, choices.get(item.getItemId()).value());
             return true;
         });
@@ -340,6 +354,97 @@ final class PanelOptions {
         anchor.addOnAttachStateChangeListener(gone);
         dialog.setOnDismissListener(d -> anchor.removeOnAttachStateChangeListener(gone));
         dialog.show();
+    }
+
+
+    private void customResolution(View anchor, BackendOption o) {
+        final Context ctx = anchor.getContext();
+
+        final android.widget.LinearLayout body =
+                new android.widget.LinearLayout(ctx);
+        body.setOrientation(android.widget.LinearLayout.VERTICAL);
+
+        final int pad = (int) (24 *
+                ctx.getResources().getDisplayMetrics().density);
+        body.setPadding(pad, pad / 2, pad, 0);
+
+        final android.widget.EditText width =
+                new android.widget.EditText(ctx);
+        final android.widget.EditText height =
+                new android.widget.EditText(ctx);
+
+        width.setHint("Width (pixels)");
+        height.setHint("Height (pixels)");
+
+        width.setInputType(InputType.TYPE_CLASS_NUMBER);
+        height.setInputType(InputType.TYPE_CLASS_NUMBER);
+
+        final String current = value(o);
+
+        if (current.matches("[0-9]+x[0-9]+")) {
+            final String[] dimensions = current.split("x");
+            width.setText(dimensions[0]);
+            height.setText(dimensions[1]);
+        } else {
+            width.setText("2960");
+            height.setText("1848");
+        }
+
+        body.addView(width);
+        body.addView(height);
+
+        final AlertDialog dialog =
+                new MaterialAlertDialogBuilder(
+                        ctx,
+                        R.style.ThemeOverlay_RemoteDesktop_Dialog)
+                .setTitle("Custom resolution")
+                .setView(body)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Apply", null)
+                .create();
+
+        final View.OnAttachStateChangeListener gone =
+                new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {}
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                dialog.dismiss();
+            }
+        };
+
+        anchor.addOnAttachStateChangeListener(gone);
+        dialog.setOnDismissListener(d ->
+                anchor.removeOnAttachStateChangeListener(gone));
+
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+            try {
+                final int w = Integer.parseInt(
+                        width.getText().toString().trim());
+                final int h = Integer.parseInt(
+                        height.getText().toString().trim());
+
+                if (w < 200 || w > 4096) {
+                    width.setError("Enter 200 to 4096");
+                    return;
+                }
+
+                if (h < 200 || h > 4096) {
+                    height.setError("Enter 200 to 4096");
+                    return;
+                }
+
+                set(o, w + "x" + h);
+                dialog.dismiss();
+
+            } catch (NumberFormatException e) {
+                width.setError("Enter valid pixel dimensions");
+            }
+        });
     }
 
     private abstract static class Row {

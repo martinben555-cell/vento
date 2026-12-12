@@ -123,6 +123,15 @@ public final class InputSettings {
             number("mouseSpeed", "Physical mouse speed",
                     "Multiplier for captured mouse motion.",
                     c -> c.mouseSpeed, (c, v) -> c.mouseSpeed = v),
+            number("mouseRotation", "Physical mouse rotation (degrees)",
+                    "Rotate captured mouse motion: 0, 90, 180 or 270.",
+                    c -> c.mouseRotation,
+                    (c, v) -> {
+                        if (v == 0f || v == 90f ||
+                                v == 180f || v == 270f) {
+                            c.mouseRotation = v;
+                        }
+                    }),
             number("mouseWheelStep", "Physical mouse wheel step",
                     "Wheel detents per scroll event sent. Increase for high-resolution wheels.",
                     c -> c.mouseWheelStep, (c, v) -> c.mouseWheelStep = v),

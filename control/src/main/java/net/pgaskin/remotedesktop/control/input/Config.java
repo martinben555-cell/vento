@@ -291,6 +291,7 @@ public final class Config {
      * needs an edge auto-scroll at all.
      */
     public boolean mouseCapture = true;
+    public float mouseRotation = 270.0f;
     public float mouseSpeed = 1.0f;     // 1.0 is the pointer profile the phone already applied
     public float mouseWheelStep = 1.0f; // clicks per detent; not wheelStepPx, which is finger travel
 
@@ -427,6 +428,7 @@ public final class Config {
         panMarginInsets = o.panMarginInsets;
         panMarginPx = o.panMarginPx;
         mouseCapture = o.mouseCapture;
+        mouseRotation = o.mouseRotation;
         mouseSpeed = o.mouseSpeed;
         mouseWheelStep = o.mouseWheelStep;
     }

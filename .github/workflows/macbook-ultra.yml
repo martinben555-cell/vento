@@ -1,0 +1,63 @@
+name: MacBook Ultra APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build MacBook Ultra
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Install Android SDK dependencies
+        run: |
+          (set +o pipefail; yes | ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager --licenses)
+          ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager \
+            'ndk;28.2.13676358' 'build-tools;36.0.0'
+
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+
+      - name: Prepare dependencies
+        run: ./patch.sh -n
+
+      - name: Fetch crypto sources
+        run: ./gradlew :backends:fetchCryptoSources
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install
+          cargo install cargo-ndk@4.1.2
+
+      - name: Test input controls
+        run: ./gradlew :control:test
+
+      - name: Build APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Rename APK
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk \
+             MacBook-Ultra-v1.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MacBook-Ultra
+          path: MacBook-Ultra-v1.apk
+          archive: false
+          if-no-files-found: error

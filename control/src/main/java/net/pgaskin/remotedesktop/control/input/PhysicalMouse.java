@@ -171,9 +171,9 @@ public final class PhysicalMouse {
                 // Batched samples first: a 1000 Hz mouse delivers several per
                 // frame, and each is a delta that would otherwise be lost.
                 for (int h = 0; h < ev.getHistorySize(); h++) {
-                    motion(ev.getHistoricalX(h), ev.getHistoricalY(h));
+                    capturedMotion(ev.getHistoricalX(h), ev.getHistoricalY(h));
                 }
-                motion(ev.getX(), ev.getY());
+                capturedMotion(ev.getX(), ev.getY());
             }
             case MotionEvent.ACTION_BUTTON_PRESS, MotionEvent.ACTION_BUTTON_RELEASE,
                  MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP ->
@@ -267,6 +267,16 @@ public final class PhysicalMouse {
                     || ev.getToolType(0) != MotionEvent.TOOL_TYPE_STYLUS;
         }
         return false;
+    }
+
+    // MacBook Ultra: configurable captured pointer rotation.
+    private void capturedMotion(float dx, float dy) {
+        switch ((int) cfg.mouseRotation) {
+            case 90 -> motion(-dy, dx);
+            case 180 -> motion(-dx, -dy);
+            case 270 -> motion(dy, -dx);
+            default -> motion(dx, dy);
+        }
     }
 
     private void moveTo(float x, float y) {
